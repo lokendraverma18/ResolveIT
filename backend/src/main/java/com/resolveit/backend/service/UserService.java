@@ -8,6 +8,7 @@ import com.resolveit.backend.exception.EmailAlreadyExistsException;
 import com.resolveit.backend.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import com.resolveit.backend.dto.ProfileUpdateRequest;
 
 import java.nio.charset.StandardCharsets;
 
@@ -52,7 +53,6 @@ public class UserService {
         String hashedPassword = passwordEncoder.encode(request.getPassword());
 
         //Create User Entity
-
         User user = new User();
 
         user.setFullName(fullName);
@@ -68,5 +68,36 @@ public class UserService {
         return  new UserResponse(savedUser.getId(), savedUser.getFullName(),
                 savedUser.getEmail(), savedUser.getRole(), savedUser.isActive(),
                 savedUser.getCreatedAt());
+    }
+
+    //Current User Details
+    public UserResponse getCurrentUser(User user){
+        return new UserResponse(
+                user.getId(),
+                user.getFullName(),
+                user.getEmail(),
+                user.getRole(),
+                user.isActive(),
+                user.getCreatedAt()
+        );
+    }
+
+    //Update current user
+    public UserResponse updateCurrentUser(
+            User user,
+            ProfileUpdateRequest request){
+
+        user.setFullName(request.getFullName().trim());
+
+        User updatedUser = userRepository.save(user);
+
+        return new UserResponse(
+                updatedUser.getId(),
+                updatedUser.getFullName(),
+                updatedUser.getEmail(),
+                updatedUser.getRole(),
+                updatedUser.isActive(),
+                updatedUser.getCreatedAt()
+        );
     }
 }
