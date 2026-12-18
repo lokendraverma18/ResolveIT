@@ -6,6 +6,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.http.HttpStatus;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -75,6 +76,21 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity
                 .status(HttpStatus.UNAUTHORIZED)
+                .body(response);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String,String>> handleInvalidRequestBody(
+            HttpMessageNotReadableException exception){
+
+        Map<String, String> response = new LinkedHashMap<>();
+
+        response.put("error", "INVALID_REQUEST_BODY");
+        response.put("message",
+                "Invalid request data. Check your category, priority and JSON format.");
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
                 .body(response);
     }
 }

@@ -1,0 +1,42 @@
+package com.resolveit.backend.service;
+
+import com.resolveit.backend.dto.TicketCreateRequest;
+import com.resolveit.backend.dto.TicketResponse;
+import com.resolveit.backend.entity.Ticket;
+import com.resolveit.backend.entity.User;
+import com.resolveit.backend.enums.TicketStatus;
+import com.resolveit.backend.repository.TicketRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class TicketService {
+
+    private final TicketRepository ticketRepository;
+
+    public TicketService(TicketRepository ticketRepository){
+        this.ticketRepository = ticketRepository;
+    }
+
+    @Transactional
+    public TicketResponse createTicket(
+            TicketCreateRequest request,
+            User createdBy){
+
+        Ticket ticket = new Ticket();
+
+        ticket.setTitle(request.getTitle().trim());
+        ticket.setDescription(request.getDescription().trim());
+        ticket.setCategory(request.getCategory());
+        ticket.setPriority(request.getPriority());
+
+        ticket.setStatus(TicketStatus.OPEN);
+
+        ticket.setCreatedBy(createdBy);
+        ticket.setAssignedTo(null);
+
+        Ticket savedTicket = ticketRepository.save(ticket);
+
+        return new TicketResponse(savedTicket);
+    }
+}
