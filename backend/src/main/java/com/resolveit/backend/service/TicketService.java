@@ -10,6 +10,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.stream.Collectors;
+import com.resolveit.backend.enums.UserRole;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class TicketService {
@@ -53,5 +56,31 @@ public class TicketService {
         return tickets.stream()
                 .map(TicketResponse::new)
                 .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public TicketResponse getTicketById(Long ticketId, User currentUser){
+
+        //Find ticket by ID
+        Ticket ticket = ticketRepository.findById(ticketId)
+                .orElseThrow(() ->
+                new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Ticket not found"
+                )
+        );
+
+        //Check whether current user is an employee
+        if(currentUser.getRole() == UserRole.EMPLOYEE){
+
+            //Employee can only view their own tickets
+            if(!ticket.getCreatedBy().getId().equals(currentUser.getId())){
+                throw new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Ticket not found"
+                );
+            }
+        }
+        return new TicketResponse(ticket);
     }
 }

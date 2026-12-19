@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PathVariable;
 
 import java.util.List;
 
@@ -48,5 +49,20 @@ public class TicketController {
                 ticketService.getMyTickets(userDetails.getUser());
 
         return ResponseEntity.ok(tickets);
+    }
+
+    @GetMapping("/{ticketId}")
+    @PreAuthorize("hasAnyRole('EMPLOYEE', 'SUPPORT_AGENT', 'ADMIN')")
+    public ResponseEntity<TicketResponse> getTicketById(
+            @PathVariable Long ticketId,
+            @AuthenticationPrincipal CustomUserDetails userDetails){
+
+        TicketResponse response =
+                ticketService.getTicketById(
+                        ticketId,
+                        userDetails.getUser()
+                );
+
+        return ResponseEntity.ok(response);
     }
 }
