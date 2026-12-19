@@ -8,6 +8,8 @@ import com.resolveit.backend.enums.TicketStatus;
 import com.resolveit.backend.repository.TicketRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class TicketService {
@@ -38,5 +40,18 @@ public class TicketService {
         Ticket savedTicket = ticketRepository.save(ticket);
 
         return new TicketResponse(savedTicket);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TicketResponse> getMyTickets(User user){
+
+        List<Ticket> tickets =
+                ticketRepository.findAllByCreatedBy_IdOrderByCreatedAtDesc(
+                        user.getId()
+                );
+
+        return tickets.stream()
+                .map(TicketResponse::new)
+                .collect(Collectors.toList());
     }
 }
