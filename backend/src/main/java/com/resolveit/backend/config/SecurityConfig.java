@@ -20,6 +20,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import jakarta.servlet.DispatcherType;
 
 @Configuration
 @EnableMethodSecurity
@@ -69,14 +70,22 @@ public class SecurityConfig {
                 )
                 .authenticationProvider(authenticationProvider)
                 .authorizeHttpRequests(auth -> auth
+
+                        //Allow Spring Boot to handle error dispatches
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+
+                        // public endpoints
                         . requestMatchers(
                                 "/api/users/register",
                                 "/api/auth/login",
                                 "/api/health"
                         ).permitAll()
+
+                        // Admin-only endpoints
                         .requestMatchers("/api/admin/**")
                         .hasRole("ADMIN")
 
+                        // All other requests require authentication
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(

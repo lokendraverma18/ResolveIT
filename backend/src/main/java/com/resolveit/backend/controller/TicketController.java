@@ -2,9 +2,11 @@ package com.resolveit.backend.controller;
 
 import com.resolveit.backend.dto.TicketCreateRequest;
 import com.resolveit.backend.dto.TicketResponse;
+import com.resolveit.backend.dto.TicketStatusUpdateRequest;
 import com.resolveit.backend.security.CustomUserDetails;
 import com.resolveit.backend.service.TicketService;
 import jakarta.validation.Valid;
+import org.apache.coyote.Response;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -62,6 +64,18 @@ public class TicketController {
                         ticketId,
                         userDetails.getUser()
                 );
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PatchMapping("/{ticketId}/status")
+    @PreAuthorize("hasAnyRole('SUPPORT_AGENT', 'ADMIN')")
+    public ResponseEntity<TicketResponse> updateTicketStatus(
+            @PathVariable Long ticketId,
+            @Valid @RequestBody TicketStatusUpdateRequest request){
+
+        TicketResponse response =
+                ticketService.updateTicketStatus(ticketId,request);
 
         return ResponseEntity.ok(response);
     }

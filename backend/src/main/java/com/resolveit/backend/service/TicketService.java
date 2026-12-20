@@ -2,6 +2,7 @@ package com.resolveit.backend.service;
 
 import com.resolveit.backend.dto.TicketCreateRequest;
 import com.resolveit.backend.dto.TicketResponse;
+import com.resolveit.backend.dto.TicketStatusUpdateRequest;
 import com.resolveit.backend.entity.Ticket;
 import com.resolveit.backend.entity.User;
 import com.resolveit.backend.enums.TicketStatus;
@@ -82,5 +83,25 @@ public class TicketService {
             }
         }
         return new TicketResponse(ticket);
+    }
+
+    @Transactional
+    public TicketResponse updateTicketStatus(
+            Long ticketId,
+            TicketStatusUpdateRequest request){
+
+        Ticket ticket =  ticketRepository.findById(ticketId)
+                .orElseThrow(()->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Ticket not found"
+                        )
+                );
+
+        ticket.setStatus(request.getStatus());
+
+        Ticket updatedTicket =ticketRepository.save(ticket);
+
+        return new TicketResponse(updatedTicket);
     }
 }
