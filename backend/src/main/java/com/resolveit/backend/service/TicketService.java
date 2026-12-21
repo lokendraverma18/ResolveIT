@@ -7,12 +7,17 @@ import com.resolveit.backend.entity.Ticket;
 import com.resolveit.backend.entity.User;
 import com.resolveit.backend.enums.TicketStatus;
 import com.resolveit.backend.repository.TicketRepository;
+import com.resolveit.backend.security.CustomUserDetails;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.stream.Collectors;
 import com.resolveit.backend.enums.UserRole;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.server.ResponseStatusException;
 import com.resolveit.backend.dto.TicketAssignRequest;
 import com.resolveit.backend.repository.UserRepository;
@@ -149,5 +154,18 @@ public class TicketService {
         Ticket updatedTicket = ticketRepository.save(ticket);
 
         return new TicketResponse(updatedTicket);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TicketResponse> getAssignedTickets(User agent){
+
+        List<Ticket> tickets =
+                ticketRepository.findALLByAssignedTo_IdOrderByCreatedAtDesc(
+                        agent.getId()
+                );
+
+        return tickets.stream()
+                .map(TicketResponse::new)
+                .collect(Collectors.toList());
     }
 }

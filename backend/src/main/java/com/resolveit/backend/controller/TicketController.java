@@ -91,4 +91,16 @@ public class TicketController {
 
         return ResponseEntity.ok(response);
     }
+
+
+    @GetMapping("/assigned")
+    @PreAuthorize("hasRole('SUPPORT_AGENT')")
+    public ResponseEntity<List<TicketResponse>> getAssignedTickets(
+            @AuthenticationPrincipal CustomUserDetails userDetails){
+
+        List<TicketResponse> tickets =
+                ticketService.getAssignedTickets(userDetails.getUser());
+
+        return ResponseEntity.ok(tickets);
+    }
 }
