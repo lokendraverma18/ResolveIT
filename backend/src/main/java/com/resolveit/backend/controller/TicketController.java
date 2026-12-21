@@ -13,6 +13,8 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.bind.annotation.PathVariable;
 import com.resolveit.backend.dto.TicketAssignRequest;
+import com.resolveit.backend.dto.TicketCommentRequest;
+import com.resolveit.backend.dto.TicketCommentResponse;
 
 import java.util.List;
 
@@ -102,5 +104,37 @@ public class TicketController {
                 ticketService.getAssignedTickets(userDetails.getUser());
 
         return ResponseEntity.ok(tickets);
+    }
+
+    @PostMapping("/{ticketId}/comments")
+    @PreAuthorize("hasAnyRole('EMPLOYEE', 'SUPPORT_AGENT', 'ADMIN')")
+    public ResponseEntity<TicketCommentResponse> addComment(
+            @PathVariable Long ticketId,
+            @Valid @RequestBody TicketCommentRequest request,
+            @AuthenticationPrincipal CustomUserDetails userDetails){
+
+        TicketCommentResponse response =
+                ticketService.addComment(
+                        ticketId,
+                        request,
+                        userDetails.getUser()
+                );
+
+        return  ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @GetMapping("/{ticketId}/comments")
+    @PreAuthorize("hasAnyRole('EMPLOYEE', 'SUPPORT_AGENT', 'ADMIN')")
+    public ResponseEntity<List<TicketCommentResponse>> getTicketComments(
+            @PathVariable Long ticketId,
+            @AuthenticationPrincipal CustomUserDetails userDetails){
+
+        List<TicketCommentResponse> comments =
+                ticketService.getTicketComments(
+                        ticketId,
+                        userDetails.getUser()
+                );
+
+        return ResponseEntity.ok(comments);
     }
 }

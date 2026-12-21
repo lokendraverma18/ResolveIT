@@ -1,25 +1,19 @@
 package com.resolveit.backend.service;
 
-import com.resolveit.backend.dto.TicketCreateRequest;
-import com.resolveit.backend.dto.TicketResponse;
-import com.resolveit.backend.dto.TicketStatusUpdateRequest;
+import com.resolveit.backend.dto.*;
 import com.resolveit.backend.entity.Ticket;
+import com.resolveit.backend.entity.TicketComment;
 import com.resolveit.backend.entity.User;
 import com.resolveit.backend.enums.TicketStatus;
+import com.resolveit.backend.repository.TicketCommentRepository;
 import com.resolveit.backend.repository.TicketRepository;
-import com.resolveit.backend.security.CustomUserDetails;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.stream.Collectors;
 import com.resolveit.backend.enums.UserRole;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.server.ResponseStatusException;
-import com.resolveit.backend.dto.TicketAssignRequest;
 import com.resolveit.backend.repository.UserRepository;
 
 @Service
@@ -27,13 +21,16 @@ public class TicketService {
 
     private final TicketRepository ticketRepository;
     private final UserRepository userRepository;
+    private final TicketCommentRepository ticketCommentRepository;
 
     public TicketService(
             TicketRepository ticketRepository,
-            UserRepository userRepository
+            UserRepository userRepository,
+            TicketCommentRepository ticketCommentRepository
     ){
         this.ticketRepository = ticketRepository;
         this.userRepository = userRepository;
+        this.ticketCommentRepository = ticketCommentRepository;
     }
 
     @Transactional
@@ -166,6 +163,72 @@ public class TicketService {
 
         return tickets.stream()
                 .map(TicketResponse::new)
+                .collect(Collectors.toList());
+    }
+
+    private Ticket getAuthorizedTicket(Long ticketId, User currentUser) {
+
+        Ticket ticket = ticketRepository.findById(ticketId)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Ticket not found"
+                        )
+                );
+
+        if (currentUser.getRole() == UserRole.EMPLOYEE) {
+
+            if (!ticket.getCreatedBy().getId().equals(currentUser.getId())) {
+                throw new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Ticket not found"
+                );
+            }
+        } else if (currentUser.getRole() == UserRole.SUPPORT_AGENT) {
+            if (ticket.getAssignedTo() == null ||
+                    !ticket.getAssignedTo().getId().equals(currentUser.getId())) {
+                throw new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Ticket not found"
+                );
+            }
+        }
+        return ticket;
+    }
+
+    @Transactional
+    public TicketCommentResponse addComment(
+            Long ticketId,
+            TicketCommentRequest request,
+            User currentUser) {
+
+        Ticket ticket = getAuthorizedTicket(ticketId, currentUser);
+
+        TicketComment comment = new TicketComment();
+
+        comment.setMessage(request.getMessage().trim());
+        comment.setTicket(ticket);
+        comment.setUser(currentUser);
+
+        TicketComment savedComment =
+                ticketCommentRepository.save(comment);
+
+        return new TicketCommentResponse(savedComment);
+    }
+
+    @Transactional
+    public List<TicketCommentResponse> getTicketComments(
+            Long ticketId,
+            User currentUser) {
+
+        getAuthorizedTicket(ticketId, currentUser);
+
+        List<TicketComment> comments =
+                ticketCommentRepository
+                        .findALLByTicket_IdOrderByCreatedAtAsc(ticketId);
+
+        return comments.stream()
+                .map(TicketCommentResponse::new)
                 .collect(Collectors.toList());
     }
 }
