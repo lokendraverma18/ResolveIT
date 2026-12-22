@@ -15,6 +15,9 @@ import com.resolveit.backend.enums.UserRole;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import com.resolveit.backend.repository.UserRepository;
+import com.resolveit.backend.entity.TicketActivity;
+import com.resolveit.backend.enums.TicketActivityType;
+import com.resolveit.backend.repository.TicketActivityRepository;
 
 @Service
 public class TicketService {
@@ -22,15 +25,18 @@ public class TicketService {
     private final TicketRepository ticketRepository;
     private final UserRepository userRepository;
     private final TicketCommentRepository ticketCommentRepository;
+    private final TicketActivityRepository ticketActivityRepository;
 
     public TicketService(
             TicketRepository ticketRepository,
             UserRepository userRepository,
-            TicketCommentRepository ticketCommentRepository
+            TicketCommentRepository ticketCommentRepository,
+            TicketActivityRepository ticketActivityRepository
     ){
         this.ticketRepository = ticketRepository;
         this.userRepository = userRepository;
         this.ticketCommentRepository = ticketCommentRepository;
+        this.ticketActivityRepository = ticketActivityRepository;
     }
 
     @Transactional
@@ -51,6 +57,13 @@ public class TicketService {
         ticket.setAssignedTo(null);
 
         Ticket savedTicket = ticketRepository.save(ticket);
+
+        logActivity(
+                savedTicket,
+                createdBy,
+                TicketActivityType.CREATED,
+                "Ticket created"
+        );
 
         return new TicketResponse(savedTicket);
     }
@@ -97,7 +110,9 @@ public class TicketService {
     @Transactional
     public TicketResponse updateTicketStatus(
             Long ticketId,
-            TicketStatusUpdateRequest request){
+            TicketStatusUpdateRequest request,
+            User currentUser
+    ){
 
         Ticket ticket =  ticketRepository.findById(ticketId)
                 .orElseThrow(()->
@@ -107,9 +122,21 @@ public class TicketService {
                         )
                 );
 
-        ticket.setStatus(request.getStatus());
+        TicketStatus oldStatus = ticket.getStatus();
+        TicketStatus newStatus = request.getStatus();
+
+        ticket.setStatus(newStatus);
 
         Ticket updatedTicket =ticketRepository.save(ticket);
+
+        if(oldStatus != newStatus){
+            logActivity(
+                    updatedTicket,
+                    currentUser,
+                    TicketActivityType.STATUS_CHANGED,
+                    "Status changed from " + oldStatus + " to " + newStatus
+            );
+        }
 
         return new TicketResponse(updatedTicket);
     }
@@ -117,7 +144,8 @@ public class TicketService {
     @Transactional
     public TicketResponse assignTicket(
             Long ticketId,
-            TicketAssignRequest request){
+            TicketAssignRequest request,
+            User currentUser){
 
         // Find the ticket
         Ticket ticket = ticketRepository.findById(ticketId)
@@ -145,11 +173,33 @@ public class TicketService {
             );
         }
 
-        // Assign ticket
+        User previousAgent = ticket.getAssignedTo();
+
         ticket.setAssignedTo(agent);
 
         Ticket updatedTicket = ticketRepository.save(ticket);
 
+        if(previousAgent == null ||
+        !previousAgent.getId().equals(agent.getId())){
+
+            String description;
+
+            if(previousAgent == null){
+                description = "Ticket assigned to " + agent.getEmail();
+            } else {
+                description = "Ticket reassigned from "
+                        + previousAgent.getEmail()
+                        + " to "
+                        + agent.getEmail();
+            }
+
+            logActivity(
+                    updatedTicket,
+                    currentUser,
+                    TicketActivityType.ASSIGNED,
+                    description
+            );
+        }
         return new TicketResponse(updatedTicket);
     }
 
@@ -213,6 +263,13 @@ public class TicketService {
         TicketComment savedComment =
                 ticketCommentRepository.save(comment);
 
+        logActivity(
+                ticket,
+                currentUser,
+                TicketActivityType.COMMENT_ADDED,
+                "Comment added"
+        );
+
         return new TicketCommentResponse(savedComment);
     }
 
@@ -229,6 +286,38 @@ public class TicketService {
 
         return comments.stream()
                 .map(TicketCommentResponse::new)
+                .collect(Collectors.toList());
+    }
+
+    private void logActivity(
+            Ticket ticket,
+            User performedBy,
+            TicketActivityType activityType,
+            String description
+    ){
+        TicketActivity activity = new TicketActivity();
+
+        activity.setTicket(ticket);
+        activity.setPerformedBy(performedBy);
+        activity.setActivityType(activityType);
+        activity.setDescription(description);
+
+        ticketActivityRepository.save(activity);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TicketActivityResponse> getTicketActivities(
+            Long ticketId,
+            User currentUser
+    ){
+        getAuthorizedTicket(ticketId, currentUser);
+
+        List<TicketActivity> activities =
+                ticketActivityRepository
+                        .findAllByTicket_IdOrderByCreatedAtAsc(ticketId);
+
+        return activities.stream()
+                .map(TicketActivityResponse::new)
                 .collect(Collectors.toList());
     }
 }

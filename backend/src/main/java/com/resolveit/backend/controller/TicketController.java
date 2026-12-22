@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import com.resolveit.backend.dto.TicketAssignRequest;
 import com.resolveit.backend.dto.TicketCommentRequest;
 import com.resolveit.backend.dto.TicketCommentResponse;
+import com.resolveit.backend.dto.TicketActivityResponse;
 
 import java.util.List;
 
@@ -74,10 +75,15 @@ public class TicketController {
     @PreAuthorize("hasAnyRole('SUPPORT_AGENT', 'ADMIN')")
     public ResponseEntity<TicketResponse> updateTicketStatus(
             @PathVariable Long ticketId,
-            @Valid @RequestBody TicketStatusUpdateRequest request){
+            @Valid @RequestBody TicketStatusUpdateRequest request,
+            @AuthenticationPrincipal CustomUserDetails userDetails){
 
         TicketResponse response =
-                ticketService.updateTicketStatus(ticketId,request);
+                ticketService.updateTicketStatus(
+                        ticketId,
+                        request,
+                        userDetails.getUser()
+                );
 
         return ResponseEntity.ok(response);
     }
@@ -86,10 +92,15 @@ public class TicketController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<TicketResponse> assignTicket(
             @PathVariable Long ticketId,
-            @Valid @RequestBody TicketAssignRequest request){
+            @Valid @RequestBody TicketAssignRequest request,
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ){
 
         TicketResponse response =
-                ticketService.assignTicket(ticketId, request);
+                ticketService.assignTicket(
+                        ticketId,
+                        request,
+                        userDetails.getUser());
 
         return ResponseEntity.ok(response);
     }
@@ -136,5 +147,19 @@ public class TicketController {
                 );
 
         return ResponseEntity.ok(comments);
+    }
+
+    @GetMapping("/{ticketId}/activities")
+    @PreAuthorize("hasAnyRole('EMPLOYEE','SUPPORT_AGENT','ADMIN')")
+    public ResponseEntity<List<TicketActivityResponse>> getTicketActivities(
+            @PathVariable Long ticketId,
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ){
+        List<TicketActivityResponse> activities =
+                ticketService.getTicketActivities(
+                        ticketId,
+                        userDetails.getUser()
+                );
+        return ResponseEntity.ok(activities);
     }
 }
