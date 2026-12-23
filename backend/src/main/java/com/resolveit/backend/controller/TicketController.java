@@ -16,6 +16,10 @@ import com.resolveit.backend.dto.TicketAssignRequest;
 import com.resolveit.backend.dto.TicketCommentRequest;
 import com.resolveit.backend.dto.TicketCommentResponse;
 import com.resolveit.backend.dto.TicketActivityResponse;
+import com.resolveit.backend.enums.TicketCategory;
+import com.resolveit.backend.enums.TicketPriority;
+import com.resolveit.backend.enums.TicketStatus;
+import org.springframework.data.domain.Page;
 
 import java.util.List;
 
@@ -161,5 +165,30 @@ public class TicketController {
                         userDetails.getUser()
                 );
         return ResponseEntity.ok(activities);
+    }
+
+    @GetMapping
+    @PreAuthorize("hasAnyRole('EMPLOYEE', 'SUPPORT_AGENT', 'ADMIN')")
+    public ResponseEntity<Page<TicketResponse>> searchTickets(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) TicketStatus status,
+            @RequestParam(required = false) TicketPriority priority,
+            @RequestParam(required = false) TicketCategory category,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ){
+
+        Page<TicketResponse> tickets = ticketService.searchTickets(
+                userDetails.getUser(),
+                keyword,
+                status,
+                priority,
+                category,
+                page,
+                size
+        );
+
+        return ResponseEntity.ok(tickets);
     }
 }

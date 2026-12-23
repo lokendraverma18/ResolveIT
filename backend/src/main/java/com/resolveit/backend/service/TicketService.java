@@ -18,6 +18,11 @@ import com.resolveit.backend.repository.UserRepository;
 import com.resolveit.backend.entity.TicketActivity;
 import com.resolveit.backend.enums.TicketActivityType;
 import com.resolveit.backend.repository.TicketActivityRepository;
+import com.resolveit.backend.enums.TicketCategory;
+import com.resolveit.backend.enums.TicketPriority;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 @Service
 public class TicketService {
@@ -319,5 +324,54 @@ public class TicketService {
         return activities.stream()
                 .map(TicketActivityResponse::new)
                 .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public Page<TicketResponse> searchTickets(
+            User currentUser,
+            String keyword,
+            TicketStatus status,
+            TicketPriority priority,
+            TicketCategory category,
+            int page,
+            int size
+    ){
+        // Validate page number
+        if (page < 0){
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Page number cannot be negative"
+            );
+        }
+
+        // Validate page size
+        if(size < 1 || size > 100){
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Page size must be between 1 and 100"
+            );
+        }
+
+        // Normalize keyword
+        String normalizedKeyword =
+                (keyword == null || keyword.isBlank())
+                        ? null
+                        : keyword.trim();
+
+        // Create pagination request
+        Pageable pageable = PageRequest.of(page,size);
+
+        // Fetch filtered tickets from database
+        Page<Ticket> tickets = ticketRepository.searchTickets(
+                currentUser.getId(),
+                currentUser.getRole().name(),
+                normalizedKeyword,
+                status,
+                priority,
+                category,
+                pageable
+        );
+
+        return tickets.map(TicketResponse::new);
     }
 }
