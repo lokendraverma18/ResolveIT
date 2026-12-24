@@ -132,6 +132,16 @@ public class TicketService {
 
         ticket.setStatus(newStatus);
 
+        if(oldStatus != newStatus &&
+        !isValidStatusTransition(oldStatus,newStatus)){
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid ticket status transition: "
+                    + oldStatus + " -> " + newStatus
+            );
+        }
+        
         Ticket updatedTicket =ticketRepository.save(ticket);
 
         if(oldStatus != newStatus){
@@ -373,5 +383,21 @@ public class TicketService {
         );
 
         return tickets.map(TicketResponse::new);
+    }
+
+    private boolean isValidStatusTransition(
+            TicketStatus currentStatus,
+            TicketStatus newStatus
+    ){
+        return switch (currentStatus){
+            case OPEN ->
+                newStatus == TicketStatus.IN_PROGRESS;
+            case IN_PROGRESS ->
+                newStatus == TicketStatus.RESOLVED;
+            case RESOLVED ->
+                newStatus == TicketStatus.CLOSED;
+            case CLOSED ->
+                false;
+        };
     }
 }
