@@ -9,7 +9,10 @@ import com.resolveit.backend.repository.TicketCommentRepository;
 import com.resolveit.backend.repository.TicketRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import com.resolveit.backend.enums.UserRole;
 import org.springframework.http.HttpStatus;
@@ -141,7 +144,7 @@ public class TicketService {
                     + oldStatus + " -> " + newStatus
             );
         }
-        
+
         Ticket updatedTicket =ticketRepository.save(ticket);
 
         if(oldStatus != newStatus){
@@ -222,7 +225,7 @@ public class TicketService {
     public List<TicketResponse> getAssignedTickets(User agent){
 
         List<Ticket> tickets =
-                ticketRepository.findALLByAssignedTo_IdOrderByCreatedAtDesc(
+                ticketRepository.findAllByAssignedTo_IdOrderByCreatedAtDesc(
                         agent.getId()
                 );
 
@@ -399,5 +402,85 @@ public class TicketService {
             case CLOSED ->
                 false;
         };
+    }
+
+    @Transactional(readOnly = true)
+    public TicketDashboardResponse getTicketDashboard(User currentUser){
+
+        TicketDashboardResponse response = new TicketDashboardResponse();
+
+        // Fetch status counts
+        List<Object[]> statusCounts =
+                ticketRepository.countTicketsByStatusForUser(
+                        currentUser.getId(),
+                        currentUser.getRole().name()
+                );
+
+        // Fetch priority counts
+        List<Object[]> priorityCounts =
+                ticketRepository.countTicketsByPriorityForUser(
+                        currentUser.getId(),
+                        currentUser.getRole().name()
+                );
+
+        // Convert status results into a map
+        Map<TicketStatus, Long> statusMap = new HashMap<>();
+
+        for(Object[] row : statusCounts){
+            statusMap.put(
+                    (TicketStatus) row[0],
+                    ((Number) row[1]).longValue()
+            );
+        }
+
+        // Convert priority results into a map
+        Map<TicketPriority, Long> priorityMap = new HashMap<>();
+
+        for (Object[] row : priorityCounts){
+            priorityMap.put(
+                    (TicketPriority) row[0],
+                    ((Number) row[1]).longValue()
+            );
+        }
+
+        // Set status counts
+        response.setOpenTickets(statusMap.getOrDefault(TicketStatus.OPEN, 0L));
+        response.setInProgressTickets(
+                statusMap.getOrDefault(TicketStatus.IN_PROGRESS, 0L)
+        );
+
+        response.setResolvedTickets(
+                statusMap.getOrDefault(TicketStatus.RESOLVED, 0L)
+        );
+
+        response.setClosedTickets(
+                statusMap.getOrDefault(TicketStatus.CLOSED, 0L)
+        );
+
+        // Set priority counts
+        response.setLowPriorityTickets(
+                priorityMap.getOrDefault(TicketPriority.LOW, 0L)
+        );
+
+        response.setMediumPriorityTickets(
+                priorityMap.getOrDefault(TicketPriority.MEDIUM, 0L)
+        );
+
+        response.setHighPriorityTickets(
+                priorityMap.getOrDefault(TicketPriority.HIGH, 0L)
+        );
+
+        response.setCriticalPriorityTickets(
+                priorityMap.getOrDefault(TicketPriority.CRITICAL, 0L)
+        );
+
+        // Calculate total tickets
+        long totalTickets = statusCounts.stream()
+                .mapToLong(row -> ((Number) row[1]).longValue())
+                .sum();
+
+        response.setTotalTickets(totalTickets);
+
+        return response;
     }
 }

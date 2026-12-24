@@ -5,7 +5,6 @@ import com.resolveit.backend.entity.Ticket;
 import com.resolveit.backend.enums.TicketCategory;
 import com.resolveit.backend.enums.TicketPriority;
 import com.resolveit.backend.enums.TicketStatus;
-import com.resolveit.backend.enums.UserRole;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -19,7 +18,7 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
 
     List<Ticket> findAllByCreatedBy_IdOrderByCreatedAtDesc(Long userId);
 
-    List<Ticket> findALLByAssignedTo_IdOrderByCreatedAtDesc(Long agentId);
+    List<Ticket> findAllByAssignedTo_IdOrderByCreatedAtDesc(Long agentId);
 
     @Query("""
         SELECT t FROM Ticket t
@@ -61,5 +60,41 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
             @Param("priority") TicketPriority priority,
             @Param("category") TicketCategory category,
             Pageable pageable
+    );
+
+    @Query("""
+            SELECT t.status, COUNT(t)
+            FROM Ticket t
+            WHERE
+            (
+                (:userRole = 'ADMIN')
+                OR
+                (:userRole = 'EMPLOYEE' AND t.createdBy.id = :userId)
+                OR
+                (:userRole = 'SUPPORT_AGENT' AND t.assignedTo.id = :userId)
+            )
+            GROUP BY t.status
+            """)
+    List<Object[]> countTicketsByStatusForUser(
+            @Param("userId") Long userId,
+            @Param("userRole") String userRole
+    );
+
+    @Query("""
+            SELECT t.priority, COUNT(t)
+            FROM Ticket t
+            WHERE
+            (
+                (:userRole = 'ADMIN')
+                OR
+                (:userRole = 'EMPLOYEE' AND t.createdBy.id = :userId)
+                OR
+                (:userRole = 'SUPPORT_AGENT' AND t.assignedTo.id = :userId)
+            )
+            GROUP BY t.priority
+            """)
+    List<Object[]> countTicketsByPriorityForUser(
+            @Param("userId") Long userId,
+            @Param("userRole") String userRole
     );
 }

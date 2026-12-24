@@ -16,6 +16,7 @@ import com.resolveit.backend.dto.TicketAssignRequest;
 import com.resolveit.backend.dto.TicketCommentRequest;
 import com.resolveit.backend.dto.TicketCommentResponse;
 import com.resolveit.backend.dto.TicketActivityResponse;
+import com.resolveit.backend.dto.TicketDashboardResponse;
 import com.resolveit.backend.enums.TicketCategory;
 import com.resolveit.backend.enums.TicketPriority;
 import com.resolveit.backend.enums.TicketStatus;
@@ -190,5 +191,17 @@ public class TicketController {
         );
 
         return ResponseEntity.ok(tickets);
+    }
+
+    @GetMapping("/dashboard")
+    @PreAuthorize("hasAnyRole('EMPLOYEE', 'SUPPORT_AGENT','ADMIN')")
+    public ResponseEntity<TicketDashboardResponse> getTicketDashboard(
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ){
+        TicketDashboardResponse dashboard =
+                ticketService.getTicketDashboard(userDetails.getUser());
+
+        return ResponseEntity.ok(dashboard);
+
     }
 }
