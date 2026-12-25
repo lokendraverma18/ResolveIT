@@ -1,8 +1,6 @@
 package com.resolveit.backend.controller;
 
-import com.resolveit.backend.dto.TicketCreateRequest;
-import com.resolveit.backend.dto.TicketResponse;
-import com.resolveit.backend.dto.TicketStatusUpdateRequest;
+import com.resolveit.backend.dto.*;
 import com.resolveit.backend.security.CustomUserDetails;
 import com.resolveit.backend.service.TicketService;
 import jakarta.validation.Valid;
@@ -12,11 +10,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.bind.annotation.PathVariable;
-import com.resolveit.backend.dto.TicketAssignRequest;
-import com.resolveit.backend.dto.TicketCommentRequest;
-import com.resolveit.backend.dto.TicketCommentResponse;
-import com.resolveit.backend.dto.TicketActivityResponse;
-import com.resolveit.backend.dto.TicketDashboardResponse;
 import com.resolveit.backend.enums.TicketCategory;
 import com.resolveit.backend.enums.TicketPriority;
 import com.resolveit.backend.enums.TicketStatus;
@@ -203,5 +196,16 @@ public class TicketController {
 
         return ResponseEntity.ok(dashboard);
 
+    }
+
+    @GetMapping("/analytics")
+    @PreAuthorize("hasAnyRole('EMPLOYEE','SUPPORT_AGENT', 'ADMIN')")
+    public ResponseEntity<TicketAnalyticsResponse> getTicketAnalytics(
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ){
+        TicketAnalyticsResponse analytics =
+                 ticketService.getTicketAnalytics(userDetails.getUser());
+
+        return  ResponseEntity.ok(analytics);
     }
 }

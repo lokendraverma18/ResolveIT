@@ -10,9 +10,7 @@ import com.resolveit.backend.repository.TicketRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 import com.resolveit.backend.enums.UserRole;
 import org.springframework.http.HttpStatus;
@@ -482,5 +480,73 @@ public class TicketService {
         response.setTotalTickets(totalTickets);
 
         return response;
+    }
+
+    @Transactional(readOnly = true)
+    public TicketAnalyticsResponse getTicketAnalytics(User currentUser){
+        Long userId = currentUser.getId();
+        String roleName = currentUser.getRole().name();
+
+        // 1. Fetch category counts (uses userRole enum)
+        List<Object[]> categoryRows = ticketRepository.countTicketsByCategoryForUser(
+                userId,
+                roleName
+        );
+
+        Map<String, Long> categoryMap = new LinkedHashMap<>();
+        for(TicketCategory category : TicketCategory.values()){
+            categoryMap.put(category.name(), 0L);
+        }
+        for(Object[] row : categoryRows){
+            TicketCategory category = (TicketCategory) row[0];
+            long count = ((Number) row[1]).longValue();
+            categoryMap.put(category.name(), count);
+        }
+
+        // 2. Fetch daily creation counts (uses UserRole enum)
+        List<Object[]> dailyRows = ticketRepository.countTicketsCreatedPerDayForUser(
+                userId,
+                roleName
+        );
+
+        List<DailyTicketCountResponse> dailyCounts = new ArrayList<>();
+        for (Object[] row : dailyRows) {
+            String date = row[0].toString();
+            long count =((Number) row[1]) .longValue();
+            dailyCounts.add(new DailyTicketCountResponse(date,count));
+        }
+
+        // 3. Fetch status counts to calculate resolution rate (uses String role)
+        List<Object[]> statusRows = ticketRepository.countTicketsByStatusForUser(
+                userId,
+                currentUser.getRole().name()
+        );
+
+        long totalTickets = 0L;
+        long resolvedOrClosed = 0L;
+
+        for (Object[] row : statusRows){
+            TicketStatus status = (TicketStatus) row [0];
+            long count = ((Number) row[1]).longValue();
+            totalTickets += count;
+
+            if (status == TicketStatus.RESOLVED || status == TicketStatus.CLOSED){
+                resolvedOrClosed += count;
+            }
+        }
+
+        double resolutionRate = totalTickets == 0
+                ? 0.0
+                : Math.round((resolvedOrClosed * 100.0 / totalTickets) * 100.0) / 100.0;
+
+        //4. Build response
+        TicketAnalyticsResponse response = new TicketAnalyticsResponse();
+        response.setTotalTickets(totalTickets);
+        response.setResolvedOrClosedTickets(resolvedOrClosed);
+        response.setResolutionRatePercentage(resolutionRate);
+        response.setTicketsByCategory(categoryMap);
+        response.setDailyTicketCounts(dailyCounts);
+
+        return  response;
     }
 }

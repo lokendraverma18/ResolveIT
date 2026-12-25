@@ -6,6 +6,7 @@ import com.resolveit.backend.enums.TicketCategory;
 import com.resolveit.backend.enums.TicketPriority;
 import com.resolveit.backend.enums.TicketStatus;
 
+import com.resolveit.backend.enums.UserRole;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -94,6 +95,43 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
             GROUP BY t.priority
             """)
     List<Object[]> countTicketsByPriorityForUser(
+            @Param("userId") Long userId,
+            @Param("userRole") String userRole
+    );
+
+    @Query("""
+        SELECT t.category, COUNT(t)
+        FROM Ticket t
+        WHERE
+        (
+            (:userRole = 'ADMIN')
+            OR
+            (:userRole = 'EMPLOYEE' AND t.createdBy.id = :userId)
+            OR
+            (:userRole = 'SUPPORT_AGENT' AND t.assignedTo.id = :userId)
+        )
+        GROUP BY t.category
+        """)
+    List<Object[]> countTicketsByCategoryForUser(
+            @Param("userId") Long userId,
+            @Param("userRole") String userRole
+    );
+
+    @Query("""
+        SELECT FUNCTION('DATE', t.createdAt), COUNT(t)
+        FROM Ticket t
+        WHERE
+        (
+            (:userRole = 'ADMIN')
+            OR
+            (:userRole = 'EMPLOYEE' AND t.createdBy.id = :userId)
+            OR
+            (:userRole = 'SUPPORT_AGENT' AND t.assignedTo.id = :userId)
+        )
+        GROUP BY FUNCTION('DATE', t.createdAt)
+        ORDER BY FUNCTION('DATE', t.createdAt) ASC
+        """)
+    List<Object[]> countTicketsCreatedPerDayForUser(
             @Param("userId") Long userId,
             @Param("userRole") String userRole
     );
