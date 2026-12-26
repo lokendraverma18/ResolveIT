@@ -83,7 +83,10 @@ public class SecurityConfig {
                         . requestMatchers(
                                 "/api/users/register",
                                 "/api/auth/login",
-                                "/api/health"
+                                "/api/health",
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html"
                         ).permitAll()
 
                         // Admin-only endpoints
