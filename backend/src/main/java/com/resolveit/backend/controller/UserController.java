@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.*;
 import com.resolveit.backend.security.CustomUserDetails;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import com.resolveit.backend.dto.ProfileUpdateRequest;
+import org.springframework.security.access.prepost.PreAuthorize;
+import java.util.List;
 
 import java.util.Map;
 
@@ -61,6 +63,12 @@ public class  UserController {
         );
 
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/agents")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<List<UserResponse>> getSupportAgents(){
+        return ResponseEntity.ok(userService.getSupportAgents());
     }
 }
 

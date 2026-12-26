@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import com.resolveit.backend.dto.ProfileUpdateRequest;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 @Service
 public class UserService {
@@ -99,5 +100,20 @@ public class UserService {
                 updatedUser.isActive(),
                 updatedUser.getCreatedAt()
         );
+    }
+
+    public List<UserResponse> getSupportAgents(){
+        return userRepository
+                .findAllByRoleAndActiveTrueOrderByFullNameAsc(UserRole.SUPPORT_AGENT)
+                .stream()
+                .map(user -> new UserResponse(
+                        user.getId(),
+                        user.getFullName(),
+                        user.getEmail(),
+                        user.getRole(),
+                        user.isActive(),
+                        user.getCreatedAt()
+                ))
+                .toList();
     }
 }

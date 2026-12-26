@@ -6,10 +6,13 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Service
 public class CustomUserDetailsService implements UserDetailsService {
     private final UserRepository userRepository;
+    private static final Logger log = LoggerFactory.getLogger(CustomUserDetailsService.class);
 
     public CustomUserDetailsService(UserRepository userRepository){
         this.userRepository = userRepository;
@@ -18,14 +21,14 @@ public class CustomUserDetailsService implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String email)
         throws UsernameNotFoundException{
-        System.out.println("LOGIN EMAIL RECEIVED: " + email);
+        log.debug("Authenticating user: {}", email);
         User user = userRepository.findByEmail(email.trim().toLowerCase())
                 .orElseThrow(() -> new UsernameNotFoundException(
                         "User not found with email: " + email
                 )
                 );
 
-        System.out.println("USER FOUND: " + user.getEmail());
+        log.debug("Authenticating user: {}", email);
         return new CustomUserDetails(user);
     }
 }
