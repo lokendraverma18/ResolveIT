@@ -20,6 +20,8 @@ public class TicketResponse {
     private Long assignedToId;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private LocalDateTime dueAt;
+    private boolean slaBreached;
 
     public TicketResponse(Ticket ticket) {
         this.id = ticket.getId();
@@ -38,6 +40,8 @@ public class TicketResponse {
 
         this.createdAt = ticket.getCreatedAt();
         this.updatedAt = ticket.getUpdatedAt();
+        this.dueAt = ticket.getDueAt();
+        this.slaBreached = ticket.isSlaBreached();
     }
 
     public Long getId() {
@@ -82,5 +86,21 @@ public class TicketResponse {
 
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
+    }
+
+    public LocalDateTime getDueAt() {
+        return dueAt;
+    }
+
+    public void setDueAt(LocalDateTime dueAt) {
+        this.dueAt = dueAt;
+    }
+
+    public boolean isSlaBreached() {
+        return slaBreached;
+    }
+
+    public void setSlaBreached(boolean slaBreached) {
+        this.slaBreached = slaBreached;
     }
 }

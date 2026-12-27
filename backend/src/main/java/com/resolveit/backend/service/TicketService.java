@@ -10,6 +10,7 @@ import com.resolveit.backend.repository.TicketRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 import com.resolveit.backend.enums.UserRole;
@@ -61,6 +62,8 @@ public class TicketService {
 
         ticket.setCreatedBy(createdBy);
         ticket.setAssignedTo(null);
+
+        ticket.setDueAt(calculateDueAt(ticket.getPriority()));
 
         Ticket savedTicket = ticketRepository.save(ticket);
 
@@ -548,5 +551,15 @@ public class TicketService {
         response.setDailyTicketCounts(dailyCounts);
 
         return  response;
+    }
+
+    private LocalDateTime calculateDueAt(TicketPriority priority){
+        LocalDateTime now = LocalDateTime.now();
+        return switch (priority) {
+            case CRITICAL -> now.plusHours(4);
+            case HIGH -> now.plusHours(24);
+            case MEDIUM -> now.plusHours(72);
+            case LOW -> now.plusDays(7);
+        };
     }
 }

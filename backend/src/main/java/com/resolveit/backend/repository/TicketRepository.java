@@ -13,6 +13,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface TicketRepository extends JpaRepository<Ticket, Long> {
@@ -20,6 +21,11 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
     List<Ticket> findAllByCreatedBy_IdOrderByCreatedAtDesc(Long userId);
 
     List<Ticket> findAllByAssignedTo_IdOrderByCreatedAtDesc(Long agentId);
+
+    List<Ticket> findAllByStatusInAndSlaBreachedFalseAndDueAtBefore(
+            List<TicketStatus> statuses,
+            LocalDateTime now
+    );
 
     @Query("""
         SELECT t FROM Ticket t
