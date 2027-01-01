@@ -76,6 +76,7 @@ public class TicketServiceTest {
         User employee = createTestUser(1L, "Emp One", UserRole.EMPLOYEE, true);
         User agent = createTestUser(2L, "Agent One", UserRole.SUPPORT_AGENT, true);
         Ticket ticket = createTestTicket(10L, TicketStatus.OPEN, employee);
+        ticket.setAssignedTo(agent);
 
         TicketStatusUpdateRequest request = new TicketStatusUpdateRequest();
         request.setStatus(TicketStatus.IN_PROGRESS);
@@ -135,4 +136,45 @@ public class TicketServiceTest {
         verify(ticketRepository, never()).save(any(Ticket.class));
     }
 
+    @Test
+    void getTicketById_shouldThrowNotFound_whenAgentIsNotAssigned() {
+        // Arrange
+        User employee = createTestUser(1L, "Emp One", UserRole.EMPLOYEE, true);
+        User agent = createTestUser(2L, "Agent One", UserRole.SUPPORT_AGENT, true);
+        Ticket ticket = createTestTicket(10L, TicketStatus.OPEN, employee);
+        // assignedTo remains null (unassigned)
+
+        when(ticketRepository.findById(10L)).thenReturn(Optional.of(ticket));
+
+        // Act & Assert
+        ResponseStatusException ex = assertThrows(
+                ResponseStatusException.class,
+                () -> ticketService.getTicketById(10L, agent)
+        );
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
+    }
+
+    @Test
+    void updateTicketStatus_shouldThrowNotFound_whenAssignedToAnotherAgent() {
+        // Arrange
+        User employee = createTestUser(1L, "Emp One", UserRole.EMPLOYEE, true);
+        User assignedAgent = createTestUser(2L, "Agent One", UserRole.SUPPORT_AGENT, true);
+        User otherAgent = createTestUser(3L, "Agent Two", UserRole.SUPPORT_AGENT, true);
+        Ticket ticket = createTestTicket(10L, TicketStatus.OPEN, employee);
+        ticket.setAssignedTo(assignedAgent);
+
+        TicketStatusUpdateRequest request = new TicketStatusUpdateRequest();
+        request.setStatus(TicketStatus.IN_PROGRESS);
+
+        when(ticketRepository.findById(10L)).thenReturn(Optional.of(ticket));
+
+        // Act & Assert
+        ResponseStatusException ex = assertThrows(
+                ResponseStatusException.class,
+                () -> ticketService.updateTicketStatus(10L, request, otherAgent)
+        );
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
+        verify(ticketRepository, never()).save(any(Ticket.class));
+        verify(ticketActivityRepository, never()).save(any(TicketActivity.class));
+    }
 }

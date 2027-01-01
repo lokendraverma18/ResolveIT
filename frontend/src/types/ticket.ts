@@ -4,8 +4,14 @@ export type TicketStatus = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED';
 // Maps to TicketPriority.java
 export type TicketPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 
-// Kept as string until we confirm the exact constants in TicketCategory.java
-export type TicketCategory = string;
+// Maps directly to TicketCategory.java
+export type TicketCategory =
+  | 'HARDWARE'
+  | 'SOFTWARE'
+  | 'NETWORK'
+  | 'EMAIL'
+  | 'ACCESS'
+  | 'OTHER';
 
 // Maps directly to TicketResponse.java
 export interface TicketResponse {
@@ -34,4 +40,81 @@ export interface PageResponse<T> {
   first: boolean;
   last: boolean;
   empty: boolean;
+}
+
+// Maps directly to TicketCreateRequest.java
+export interface TicketCreateRequest {
+  title: string;
+  description: string;
+  category: TicketCategory;
+  priority: TicketPriority;
+}
+
+// Maps directly to TicketActivityType.java
+export type TicketActivityType =
+  | 'CREATED'
+  | 'ASSIGNED'
+  | 'STATUS_CHANGED'
+  | 'COMMENT_ADDED'
+  | 'SLA_BREACHED';
+
+// Maps directly to TicketCommentResponse.java
+export interface TicketCommentResponse {
+  id: number;
+  message: string;
+  userId: number;
+  userEmail: string;
+  createdAt: string;
+}
+
+// Maps directly to TicketActivityResponse.java
+export interface TicketActivityResponse {
+  id: number;
+  activityType: TicketActivityType;
+  description: string;
+  performedById: number;
+  performedByEmail: string;
+  createdAt: string;
+}
+
+// Maps directly to TicketCreateRequest.java
+export interface TicketCreateRequest {
+  title: string;
+  description: string;
+  category: TicketCategory;
+  priority: TicketPriority;
+}
+
+// Maps directly to TicketCommentResponse.java
+export interface TicketCommentResponse {
+  id: number;
+  message: string;
+  userId: number;
+  userEmail: string;
+  createdAt: string;
+}
+
+// Maps directly to TicketActivityResponse.java
+export interface TicketActivityResponse {
+  id: number;
+  activityType: TicketActivityType;
+  description: string;
+  performedById: number;
+  performedByEmail: string;
+  createdAt: string;
+}
+
+// Maps directly to TicketStatusUpdateRequest.java
+export interface TicketStatusUpdateRequest {
+  status: TicketStatus;
+}
+
+// Maps directly to TicketAssignRequest.java
+export interface TicketAssignRequest {
+  agentId: number;
+}
+
+// Maps directly to TicketCommentRequest.java
+export interface TicketCommentRequest {
+  message: string;
 }

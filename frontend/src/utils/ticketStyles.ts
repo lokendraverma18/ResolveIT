@@ -1,4 +1,10 @@
-import type { TicketPriority, TicketStatus } from "../types/ticket";
+import type {
+  TicketActivityType,
+  TicketCategory,
+  TicketPriority,
+  TicketStatus,
+} from '../types/ticket';
+
 
 export const STATUS_OPTIONS: TicketStatus[] = [
     'OPEN',
@@ -13,6 +19,23 @@ export const PRIORITY_OPTIONS: TicketPriority[] = [
     'MEDIUM',
     'LOW',
 ];
+
+export const CATEGORY_OPTIONS: TicketCategory[] = [
+  'HARDWARE',
+  'SOFTWARE',
+  'NETWORK',
+  'EMAIL',
+  'ACCESS',
+  'OTHER',
+];
+
+export const ACTIVITY_STYLES: Record<TicketActivityType, string> = {
+  CREATED: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+  ASSIGNED: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30',
+  STATUS_CHANGED: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+  COMMENT_ADDED: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+  SLA_BREACHED: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+};
 
 export const STATUS_STYLES: Record<TicketStatus, string> = {
     OPEN: 'bg-sky-500/15 text-sky-300 border-sky-500/30',

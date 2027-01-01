@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   ChevronLeft,
   ChevronRight,
+  Plus,
   RefreshCw,
   Search,
   Ticket as TicketIcon,
@@ -13,6 +14,7 @@ import {
 import api from '../api/axios';
 import type {
   PageResponse,
+  TicketCategory,
   TicketPriority,
   TicketResponse,
   TicketStatus,
@@ -26,6 +28,11 @@ import {
   formatEnumLabel,
 } from '../utils/ticketStyles';
 
+import CreateTicketModal from '../components/CreateTicketModal';
+import { useAuth } from '../context/AuthContext';
+import { CATEGORY_OPTIONS } from '../utils/ticketStyles';
+import { Link } from 'react-router-dom';
+
 export default function TicketsPage() {
   const [pageData, setPageData] = useState<PageResponse<TicketResponse> | null>(
     null
@@ -38,6 +45,9 @@ export default function TicketsPage() {
   const [debouncedKeyword, setDebouncedKeyword] = useState('');
   const [status, setStatus] = useState<TicketStatus | ''>('');
   const [priority, setPriority] = useState<TicketPriority | ''>('');
+  const { user } = useAuth();
+  const [category, setCategory] = useState<TicketCategory | ''>('');
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [page, setPage] = useState(0); // Spring pagination is 0-indexed
   const [size, setSize] = useState(10);
 
@@ -63,6 +73,7 @@ export default function TicketsPage() {
       if (debouncedKeyword.trim()) params.keyword = debouncedKeyword.trim();
       if (status) params.status = status;
       if (priority) params.priority = priority;
+      if (category) params.category = category;
 
       const res = await api.get<PageResponse<TicketResponse>>('/tickets', {
         params,
@@ -77,21 +88,31 @@ export default function TicketsPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, size, debouncedKeyword, status, priority]);
+  }, [page, size, debouncedKeyword, status, priority, category]);
 
   // Automatically re-runs whenever page, size, or any filter changes
   useEffect(() => {
     fetchTickets();
   }, [fetchTickets]);
 
-  const hasActiveFilters = Boolean(keyword || status || priority);
+  const hasActiveFilters = Boolean(keyword || status || priority || category);
 
   const handleClearFilters = () => {
     setKeyword('');
     setDebouncedKeyword('');
     setStatus('');
     setPriority('');
+    setCategory('');
     setPage(0);
+  };
+
+  const handleTicketCreated = () => {
+    setIsCreateOpen(false);
+    if (page !== 0) {
+      setPage(0);
+    } else {
+      fetchTickets();
+    }
   };
 
   const tickets = pageData?.content ?? [];
@@ -112,13 +133,25 @@ export default function TicketsPage() {
           </p>
         </div>
 
-        <button
-          onClick={fetchTickets}
-          className="inline-flex items-center gap-2 self-start sm:self-auto bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-sm px-3.5 py-2 rounded-lg transition cursor-pointer"
-        >
-          <RefreshCw className="w-4 h-4" />
-          <span>Refresh</span>
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={fetchTickets}
+            className="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-sm px-3.5 py-2 rounded-lg transition cursor-pointer"
+          >
+            <RefreshCw className="w-4 h-4" />
+            <span>Refresh</span>
+          </button>
+
+          {user?.role === 'EMPLOYEE' && (
+            <button
+              onClick={() => setIsCreateOpen(true)}
+              className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-4 py-2 rounded-lg transition cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>New Ticket</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Search & Filter Bar */}
@@ -163,6 +196,23 @@ export default function TicketsPage() {
           >
             <option value="">All Priorities</option>
             {PRIORITY_OPTIONS.map((opt) => (
+              <option key={opt} value={opt}>
+                {formatEnumLabel(opt)}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={category}
+            onChange={(e) => {
+              setCategory(e.target.value as TicketCategory | '');
+              setPage(0);
+            }}
+            aria-label="Filter by category"
+            className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-indigo-500"
+          >
+            <option value="">All Categories</option>
+            {CATEGORY_OPTIONS.map((opt) => (
               <option key={opt} value={opt}>
                 {formatEnumLabel(opt)}
               </option>
@@ -261,14 +311,22 @@ export default function TicketsPage() {
                     key={ticket.id}
                     className="hover:bg-slate-800/40 transition"
                   >
-                    <td className="py-3.5 px-4 font-mono text-xs text-slate-400 whitespace-nowrap">
-                      #{ticket.id}
+                    <td className="py-3.5 px-4 font-mono text-xs whitespace-nowrap">
+                      <Link
+                        to={`/tickets/${ticket.id}`}
+                        className="text-indigo-400 hover:text-indigo-300 hover:underline"
+                      >
+                        #{ticket.id}
+                      </Link>
                     </td>
 
                     <td className="py-3.5 px-4 min-w-[220px] max-w-xs">
-                      <p className="font-medium text-white truncate">
+                      <Link
+                        to={`/tickets/${ticket.id}`}
+                        className="font-medium text-white hover:text-indigo-300 transition truncate block"
+                      >
                         {ticket.title}
-                      </p>
+                      </Link>
                       <p className="text-xs text-slate-400 truncate mt-0.5">
                         {ticket.createdByEmail}
                       </p>
@@ -371,6 +429,13 @@ export default function TicketsPage() {
           </div>
         )}
       </div>
+
+      {isCreateOpen && (
+        <CreateTicketModal
+          onClose={() => setIsCreateOpen(false)}
+          onCreated={handleTicketCreated}
+        />
+      )}
     </div>
   );
 }

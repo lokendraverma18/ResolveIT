@@ -91,28 +91,8 @@ public class TicketService {
     }
 
     @Transactional(readOnly = true)
-    public TicketResponse getTicketById(Long ticketId, User currentUser){
-
-        //Find ticket by ID
-        Ticket ticket = ticketRepository.findById(ticketId)
-                .orElseThrow(() ->
-                new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Ticket not found"
-                )
-        );
-
-        //Check whether current user is an employee
-        if(currentUser.getRole() == UserRole.EMPLOYEE){
-
-            //Employee can only view their own tickets
-            if(!ticket.getCreatedBy().getId().equals(currentUser.getId())){
-                throw new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Ticket not found"
-                );
-            }
-        }
+    public TicketResponse getTicketById(Long ticketId, User currentUser) {
+        Ticket ticket = getAuthorizedTicket(ticketId, currentUser);
         return new TicketResponse(ticket);
     }
 
@@ -121,34 +101,25 @@ public class TicketService {
             Long ticketId,
             TicketStatusUpdateRequest request,
             User currentUser
-    ){
-
-        Ticket ticket =  ticketRepository.findById(ticketId)
-                .orElseThrow(()->
-                        new ResponseStatusException(
-                                HttpStatus.NOT_FOUND,
-                                "Ticket not found"
-                        )
-                );
+    ) {
+        Ticket ticket = getAuthorizedTicket(ticketId, currentUser);
 
         TicketStatus oldStatus = ticket.getStatus();
         TicketStatus newStatus = request.getStatus();
 
-        ticket.setStatus(newStatus);
-
-        if(oldStatus != newStatus &&
-        !isValidStatusTransition(oldStatus,newStatus)){
-
+        if (oldStatus != newStatus &&
+                !isValidStatusTransition(oldStatus, newStatus)) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Invalid ticket status transition: "
-                    + oldStatus + " -> " + newStatus
+                            + oldStatus + " -> " + newStatus
             );
         }
 
-        Ticket updatedTicket =ticketRepository.save(ticket);
+        ticket.setStatus(newStatus);
+        Ticket updatedTicket = ticketRepository.save(ticket);
 
-        if(oldStatus != newStatus){
+        if (oldStatus != newStatus) {
             logActivity(
                     updatedTicket,
                     currentUser,
