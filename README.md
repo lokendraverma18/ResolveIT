@@ -4,6 +4,17 @@
 
 ResolveIT is a full-stack IT service desk and incident management platform built with **Java 21, Spring Boot 4, MySQL, React, TypeScript, and Tailwind CSS**. It supports role-based workflows for employees, support agents, and administrators—complete with stateless JWT security, SLA deadline tracking, audit trails, paginated search/filtering, and live analytics dashboards.
 
+## Screenshots
+
+### Analytics Dashboard
+![ResolveIT Dashboard](docs/screenshots/dashboard.png)
+
+### Tickets List, Filters & SLA Indicators
+![ResolveIT Tickets Table](docs/screenshots/tickets.png)
+
+### Ticket Detail, Comments & Activity Timeline
+![ResolveIT Ticket Detail](docs/screenshots/ticket-detail.png)
+
 ## Key Features
 
 - **Stateless JWT Authentication & RBAC:** BCrypt password hashing, Spring Security filter chain with Bearer tokens, role-guarded endpoints (`EMPLOYEE`, `SUPPORT_AGENT`, `ADMIN`), session restoration across refreshes via `AuthContext`, and automatic 401 redirects via Axios interceptors.
@@ -104,6 +115,20 @@ Start the Vite dev server:
 npm run dev
 ```
 - Frontend app: `http://localhost:5173`
+
+### Testing Different Roles (`ADMIN` & `SUPPORT_AGENT`)
+
+Self-registration via `POST /api/users/register` creates `EMPLOYEE` accounts by default. To test all three roles locally:
+
+1. Register two additional accounts through the UI (or Swagger UI) using demo emails such as `admin@resolveit.com` and `agent@resolveit.com`.
+2. Promote them in MySQL (confirm the table name matches `@Table` in `backend/src/main/java/com/resolveit/backend/entity/User.java`—typically `users`):
+   ```sql
+   USE resolveit_db;
+
+   UPDATE users SET role = 'ADMIN' WHERE email = 'admin@resolveit.com';
+   UPDATE users SET role = 'SUPPORT_AGENT' WHERE email = 'agent@resolveit.com';
+   ```
+3. Sign out and sign back in on the frontend so `AuthContext` and your JWT session pick up the updated role.
 
 ### Docker Compose
 If you prefer running via Docker:
