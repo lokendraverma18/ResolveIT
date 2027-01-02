@@ -1,3 +1,31 @@
+// Maps directly to TicketDashboardResponse.java
+export interface TicketDashboardResponse {
+  totalTickets: number;
+  openTickets: number;
+  inProgressTickets: number;
+  resolvedTickets: number;
+  closedTickets: number;
+  lowPriorityTickets: number;
+  mediumPriorityTickets: number;
+  highPriorityTickets: number;
+  criticalPriorityTickets: number;
+}
+
+// Maps directly to DailyTicketCountResponse.java
+export interface DailyTicketCountResponse {
+  date: string;
+  count: number;
+}
+
+// Maps directly to TicketAnalyticsResponse.java
+export interface TicketAnalyticsResponse {
+  totalTickets: number;
+  resolvedOrClosedTickets: number;
+  resolutionRatePercentage: number;
+  ticketsByCategory: Record<string, number>;
+  dailyTicketCounts: DailyTicketCountResponse[];
+}
+
 // Maps to TicketStatus.java
 export type TicketStatus = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED';
 
@@ -57,33 +85,6 @@ export type TicketActivityType =
   | 'STATUS_CHANGED'
   | 'COMMENT_ADDED'
   | 'SLA_BREACHED';
-
-// Maps directly to TicketCommentResponse.java
-export interface TicketCommentResponse {
-  id: number;
-  message: string;
-  userId: number;
-  userEmail: string;
-  createdAt: string;
-}
-
-// Maps directly to TicketActivityResponse.java
-export interface TicketActivityResponse {
-  id: number;
-  activityType: TicketActivityType;
-  description: string;
-  performedById: number;
-  performedByEmail: string;
-  createdAt: string;
-}
-
-// Maps directly to TicketCreateRequest.java
-export interface TicketCreateRequest {
-  title: string;
-  description: string;
-  category: TicketCategory;
-  priority: TicketPriority;
-}
 
 // Maps directly to TicketCommentResponse.java
 export interface TicketCommentResponse {
